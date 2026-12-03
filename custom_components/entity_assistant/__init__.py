@@ -20,29 +20,37 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 import voluptuous as vol
 
+from .bulk import async_handle_assign_area, async_handle_bulk_labels, async_handle_set_area_floor
 from .const import (
+    ASSIGN_SCOPES,
+    ATTR_AREA,
     ATTR_AREAS,
     ATTR_COLUMNS,
     ATTR_CREATE_MISSING,
     ATTR_DOMAINS,
     ATTR_DOWNLOAD_FILENAME,
+    ATTR_ENTITIES,
     ATTR_EXPIRES,
     ATTR_EXPORT_TYPE,
     ATTR_EXPORT_TYPES,
     ATTR_FILENAME,
+    ATTR_FLOOR,
     ATTR_FORCE,
     ATTR_FORMAT,
     ATTR_IMPORT_TYPE,
     ATTR_INCLUDE_DISABLED,
     ATTR_INCLUDE_HIDDEN,
     ATTR_JOURNAL_ID,
+    ATTR_LABELS,
     ATTR_MAX_ROWS,
     ATTR_ONBOARDED,
     ATTR_ONLY_ENABLED,
+    ATTR_OPERATION,
     ATTR_OUTPUT_FORMAT,
     ATTR_PRESET,
     ATTR_RESTORED_ONLY,
     ATTR_RETURN_DATA,
+    ATTR_SCOPE,
     ATTR_SNAPSHOT_LABEL,
     ATTR_SORT_BY,
     ATTR_SORT_DIR,
@@ -50,11 +58,13 @@ from .const import (
     ATTR_STALE_ONLY,
     ATTR_UTF8_BOM,
     DATA_STORE,
+    DEFAULT_ASSIGN_SCOPE,
     DEFAULT_EXPIRES,
     DEFAULT_EXPORT_TYPE,
     DEFAULT_FILENAME,
     DEFAULT_IMPORT_FORMAT,
     DEFAULT_IMPORT_TYPE,
+    DEFAULT_LABEL_SCOPE,
     DEFAULT_MAX_ROWS,
     DEFAULT_OUTPUT_FORMAT,
     DEFAULT_SORT_DIR,
@@ -64,20 +74,26 @@ from .const import (
     EXPORT_TYPES,
     IMPORT_FORMATS,
     IMPORT_TYPES,
+    LABEL_OPERATIONS,
+    LABEL_SCOPES,
     ONBOARDING_NOTIFICATION_ID,
     OUTPUT_FORMATS,
     PLATFORMS,
+    SERVICE_ASSIGN_AREA,
+    SERVICE_BULK_LABELS,
     SERVICE_CAPTURE_SNAPSHOT,
     SERVICE_EXPORT_CSV,
     SERVICE_GET_DOWNLOAD_URL,
     SERVICE_IMPORT_CHANGES,
     SERVICE_REMOVE_ENTITIES,
     SERVICE_REMOVE_ORPHANED,
+    SERVICE_SET_AREA_FLOOR,
     SERVICE_UNDO,
     SERVICE_UNDO_LAST,
     SORT_DIRS,
 )
 from .export import ExportOptions, async_run_export, build_export
+from .filters import FILTER_FIELDS
 from .http import EntityExportView
 from .importer import async_handle_import
 from .spine import (
@@ -134,6 +150,45 @@ UNDO_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_JOURNAL_ID): cv.string,
         vol.Optional(ATTR_FORCE, default=False): cv.boolean,
+        **MUTATION_FIELDS,
+    }
+)
+
+ASSIGN_AREA_SCHEMA = vol.Schema(
+    {
+        **FILTER_FIELDS,
+        vol.Required(ATTR_AREA): cv.string,
+        vol.Optional(ATTR_SCOPE, default=DEFAULT_ASSIGN_SCOPE): vol.All(
+            cv.ensure_list, [vol.In(ASSIGN_SCOPES)]
+        ),
+        vol.Optional(ATTR_CREATE_MISSING, default=False): cv.boolean,
+        **MUTATION_FIELDS,
+    }
+)
+
+SET_AREA_FLOOR_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_AREAS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Required(ATTR_FLOOR): cv.string,
+        vol.Optional(ATTR_CREATE_MISSING, default=False): cv.boolean,
+        **MUTATION_FIELDS,
+    }
+)
+
+BULK_LABELS_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_OPERATION): vol.In(LABEL_OPERATIONS),
+        vol.Optional(ATTR_LABELS, default=list): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_ENTITIES): cv.entity_ids,
+        vol.Optional(ATTR_DOMAINS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_AREAS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_STALE_ONLY, default=False): cv.boolean,
+        vol.Optional(ATTR_STALE_DAYS, default=DEFAULT_STALE_DAYS): cv.positive_int,
+        vol.Optional(ATTR_RESTORED_ONLY, default=False): cv.boolean,
+        vol.Optional(ATTR_SCOPE, default=DEFAULT_LABEL_SCOPE): vol.All(
+            cv.ensure_list, [vol.In(LABEL_SCOPES)]
+        ),
+        vol.Optional(ATTR_CREATE_MISSING, default=False): cv.boolean,
         **MUTATION_FIELDS,
     }
 )
@@ -391,6 +446,39 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         supports_response=SupportsResponse.OPTIONAL,
     )
 
+    async def handle_assign_area(call: ServiceCall) -> ServiceResponse:
+        return await async_handle_assign_area(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ASSIGN_AREA,
+        handle_assign_area,
+        schema=ASSIGN_AREA_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    async def handle_set_area_floor(call: ServiceCall) -> ServiceResponse:
+        return await async_handle_set_area_floor(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_AREA_FLOOR,
+        handle_set_area_floor,
+        schema=SET_AREA_FLOOR_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    async def handle_bulk_labels(call: ServiceCall) -> ServiceResponse:
+        return await async_handle_bulk_labels(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_BULK_LABELS,
+        handle_bulk_labels,
+        schema=BULK_LABELS_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
     if not hass.data.get(_VIEW_REGISTERED):
         hass.http.register_view(EntityExportView(hass))
         hass.data[_VIEW_REGISTERED] = True
@@ -415,6 +503,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, SERVICE_IMPORT_CHANGES)
         hass.services.async_remove(DOMAIN, SERVICE_UNDO)
         hass.services.async_remove(DOMAIN, SERVICE_UNDO_LAST)
+        hass.services.async_remove(DOMAIN, SERVICE_ASSIGN_AREA)
+        hass.services.async_remove(DOMAIN, SERVICE_SET_AREA_FLOOR)
+        hass.services.async_remove(DOMAIN, SERVICE_BULK_LABELS)
         store = hass.data.pop(DATA_STORE, None)
         if store is not None:
             await store.async_save_now()

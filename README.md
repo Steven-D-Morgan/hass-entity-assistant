@@ -266,6 +266,60 @@ data:
 **`undo` fields:** `journal_id` (required), `force` (`false`), `dry_run` (`true`),
 `confirm` (`false`).
 
+### Bulk edits: area, floor, and labels
+
+> [!NOTE]
+> **New in 2.1.** `assign_area`, `set_area_floor`, and `bulk_labels` apply a
+> filtered registry edit in one call. Update to the latest release in HACS first.
+
+Three admin-only services turn the shared filter into one-call chores on the
+mutation spine — **dry-run by default**, `confirm: true` to apply, a pre-change
+snapshot captured on apply, and **fully reversible** via `undo` / `undo_last`
+(every change is journaled):
+
+```yaml
+# Move every light currently in the Hallway into the Living Room (previews first)
+service: entity_assistant.assign_area
+data:
+  domains: [light]
+  areas: [Hallway]
+  area: Living Room
+```
+
+```yaml
+# Put several areas on the Ground floor, creating it if needed
+service: entity_assistant.set_area_floor
+data:
+  areas: [Kitchen, Hallway, Living Room]
+  floor: Ground
+  create_missing: true
+  confirm: true
+```
+
+```yaml
+# Add the "Critical" label to all binary_sensors, creating the label if needed
+service: entity_assistant.bulk_labels
+data:
+  operation: add
+  labels: [Critical]
+  domains: [binary_sensor]
+  create_missing: true
+  confirm: true
+```
+
+- **`assign_area`** moves the filtered entities and/or devices (`scope`, default
+  both) to `area` (an id or name; `create_missing: true` creates it). Domain and
+  staleness filters narrow entities only; devices match by area and label.
+- **`set_area_floor`** sets `floor` (id or name; `create_missing: true` creates
+  it) on each area in `areas`.
+- **`bulk_labels`** does `operation: add` / `remove` / `replace` of `labels`
+  across `scope` (entities and devices by default; add `areas` to also label the
+  named areas). `create_missing: true` auto-creates labels for `add` / `replace`.
+
+All three return `counts`, a `journal_id` (pass it to `undo`), and a `warnings`
+list for names they couldn't resolve. Previews list the exact `updates`
+(`{object_type, key, field, from, to}`) before you commit.
+
 ### Options
 
 All optional. Shared by `export_csv`, `get_download_url`, and the HTTP endpoint
@@ -309,9 +363,9 @@ unless a row says otherwise.
   `entities_removed`, `devices_removed`, `areas_removed`, and the corresponding
   ID lists.
 - **`entity_assistant_changes_applied` event** — fired after any registry change
-  plan is committed (a confirmed `remove_orphaned`, `remove_entities`, or
-  `import_changes` — the last of these shipped in 2.0; more mutating services
-  to come) with `producer`, `triggered_by`, `counts`
+  plan is committed (a confirmed `remove_orphaned`, `remove_entities`,
+  `import_changes`, `assign_area`, `set_area_floor`, or `bulk_labels`, plus an
+  `undo` / `undo_last`) with `producer`, `triggered_by`, `counts`
   (`created`/`updated`/`removed`/`failed`), `object_types`, the affected id
   lists, and `journal_id` — pass that `journal_id` to the `undo` service to
   reverse the change. A stable contract for reacting to bulk edits.

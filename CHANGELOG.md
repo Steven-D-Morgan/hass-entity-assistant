@@ -5,11 +5,12 @@ Follows [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## 2.1.0 — unreleased
 
-First slice of the **safety spine's undo promise** (1.9 roadmap item): the
-`undo` and `undo_last` services, which replay the per-commit journal the mutation
-spine has recorded since 1.9.0. Additive and backward compatible — two new
-admin-only services and their translations; no existing service, export column,
-or storage schema changed.
+Undo plus the first **bulk editors** on the mutation spine. The `undo` /
+`undo_last` services make good on the safety spine's undo promise (1.9 roadmap
+item) by replaying the per-commit journal recorded since 1.9.0; `assign_area`,
+`set_area_floor`, and `bulk_labels` turn the shared filter into one-call registry
+chores. Additive and backward compatible — five new admin-only services and their
+translations; no existing service, export column, or storage schema changed.
 
 - **New `entity_assistant.undo_last` service.** Reverses the most recent applied
   change — the newest journal entry not already undone — by restoring the
@@ -45,6 +46,34 @@ or storage schema changed.
   exact registry container type, dry-run default, undo by `journal_id`, unknown
   id raises, conflict skip + `force` override, the mark-undone/redo walk, the
   nothing-to-undo response, and admin gating.
+
+- **New `entity_assistant.assign_area` service.** Moves the filtered set of
+  entities and/or devices to an area in one call — the most common post-install
+  chore. Select targets with the shared filter (`entities`, `domains`, `areas`,
+  `labels`, `stale_only`, `restored_only`) and a `scope` of entities, devices, or
+  both; `create_missing: true` auto-creates the destination area by name. Rides
+  the spine (**dry-run by default**, `confirm: true` to apply, **admin-only**,
+  auto-snapshot) and is **fully reversible** — each move is a journaled field
+  change, so `undo_last` puts it back.
+- **New `entity_assistant.set_area_floor` service.** Assigns one or more areas to
+  a floor, with `create_missing: true` to auto-create the floor by name. Same
+  spine guarantees; fully reversible.
+- **New `entity_assistant.bulk_labels` service.** Curates labels across entities,
+  devices, and areas with `operation: add` (set-union), `remove` (set-difference),
+  or `replace` (set exactly). `create_missing: true` auto-creates labels by name
+  (add/replace); `scope` chooses the registries (entities and devices by default,
+  areas when named). The lowest-risk mutation, and fully reversible.
+- **Internals:** new `bulk.py` (`compile_assign_area`, `compile_set_area_floor`,
+  `compile_bulk_labels` + handlers) builds `FieldChange` plans from `filters.py`
+  and the lifted `_Resolver`, committing through the existing `async_commit_plan`;
+  reversibility, snapshots, journaling, and the `entity_assistant_changes_applied`
+  event all come from the spine. No new runtime dependency.
+- **i18n:** the three new services and all their fields added to `strings.json`
+  and all 13 locale files (English in the 12 non-English files until backfilled).
+- **Tests:** `test_bulk.py` — dry-run previews, entity/device moves, area/floor
+  assignment, label add/remove/replace, auto-create, unknown-target warnings,
+  no-op skipping, area-scope labeling, and full round-trip reversibility via
+  `undo_last` for all three services.
 
 - **Internal — shared filter + resolver modules (A2 groundwork).** New
   `filters.py` (`iter_filtered_entities` / `iter_filtered_devices` plus the

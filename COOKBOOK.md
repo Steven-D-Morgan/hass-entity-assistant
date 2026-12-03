@@ -345,6 +345,72 @@ JSON works too (`filename: tag.json`) — a list of row objects, same column
 names. The format and the registry type are auto-detected; override with
 `format:` / `import_type:` if needed.
 
+## Bulk edits without a spreadsheet
+
+> [!NOTE]
+> `assign_area`, `set_area_floor`, and `bulk_labels` shipped in **2.1.0**. They
+> apply a filtered registry edit directly — no CSV round-trip. Every change is
+> journaled, so `undo_last` reverses it.
+
+### Move everything in one area into another
+
+Pick the targets with a filter and name the destination. `scope` defaults to both
+entities and devices; `create_missing: true` creates the destination area.
+
+```yaml
+action: entity_assistant.assign_area
+data:
+  areas: [Hallway]        # current-area filter (id or name)
+  area: Living Room       # destination (id or name)
+response_variable: preview
+```
+
+`dry_run` is the default, so this previews: `counts`, the `updates`, and any
+`warnings`. Apply with `confirm: true`. Narrow further with `domains:` (entities
+only), `labels:`, or `stale_only: true`; set `scope: [devices]` to move only
+devices.
+
+### Put a set of areas on a floor
+
+```yaml
+action: entity_assistant.set_area_floor
+data:
+  areas: [Kitchen, Hallway, Pantry]
+  floor: Ground
+  create_missing: true
+  confirm: true
+```
+
+### Tag, untag, or re-tag in bulk
+
+`operation` is `add` (keep existing, add these), `remove` (take these away), or
+`replace` (set exactly these). `create_missing` auto-creates labels by name for
+`add` / `replace`.
+
+```yaml
+# Add "Critical" to every binary_sensor
+action: entity_assistant.bulk_labels
+data:
+  operation: add
+  labels: [Critical]
+  domains: [binary_sensor]
+  create_missing: true
+  confirm: true
+```
+
+```yaml
+# Strip a retired label from everything that still carries it
+action: entity_assistant.bulk_labels
+data:
+  operation: remove
+  labels: [Old Project]
+  confirm: true
+```
+
+Include areas by adding them to `scope` and naming them: `scope: [entities,
+devices, areas]` with `areas: [Garage]` labels the Garage area too. Changed your
+mind? `entity_assistant.undo_last` reverses the whole batch.
+
 ## Cleaning up orphans
 
 ### Preview first, then remove

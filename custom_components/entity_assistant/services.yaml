@@ -664,3 +664,338 @@ undo:
       default: false
       selector:
         boolean:
+
+assign_area:
+  name: Assign area
+  description: >-
+    Move the filtered set of entities and/or devices to an area, optionally
+    auto-creating the destination area. Defaults to a dry run; pass confirm:
+    true to apply. Requires admin. Fully reversible with undo_last / undo. A
+    pre-change snapshot is captured automatically.
+  fields:
+    area:
+      name: Destination area
+      description: >-
+        Area to move the matched entities/devices into — an area id or an area
+        name. With create_missing on, a name that does not exist is created.
+      required: true
+      example: Living Room
+      selector:
+        text:
+    scope:
+      name: Apply to
+      description: >-
+        Whether to move matched entities, matched devices, or both. Domain and
+        staleness filters narrow entities only; devices are matched by area and
+        label.
+      required: false
+      default:
+        - entities
+        - devices
+      selector:
+        select:
+          multiple: true
+          options:
+            - entities
+            - devices
+    entities:
+      name: Entities
+      description: Limit to these entities (registry ids or entity ids).
+      required: false
+      selector:
+        entity:
+          multiple: true
+    domains:
+      name: Domains
+      description: >-
+        Only match entities in these domains. Pick from the list or type any
+        other domain.
+      required: false
+      example: '["light", "switch"]'
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - light
+            - switch
+            - sensor
+            - binary_sensor
+            - climate
+            - cover
+            - fan
+            - lock
+            - media_player
+            - camera
+            - vacuum
+            - number
+            - select
+            - button
+    areas:
+      name: Current areas
+      description: >-
+        Only match entities/devices currently in these areas. The picker returns
+        area IDs; typed YAML also accepts area names.
+      required: false
+      selector:
+        area:
+          multiple: true
+    labels:
+      name: Labels
+      description: Only match entities/devices carrying these labels.
+      required: false
+      selector:
+        label:
+          multiple: true
+    stale_only:
+      name: Stale only
+      description: >-
+        Only match stale entities (unavailable, orphaned, restored/not provided,
+        or not changed within stale_days).
+      required: false
+      default: false
+      selector:
+        boolean:
+    stale_days:
+      name: Stale after (days)
+      description: Treat entities whose state has not changed within this many days as stale.
+      required: false
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 3650
+          unit_of_measurement: days
+          mode: box
+    restored_only:
+      name: Restored only
+      description: >-
+        Only match entities currently flagged "restored" (in the registry but
+        not provided since the last restart).
+      required: false
+      default: false
+      selector:
+        boolean:
+    create_missing:
+      name: Create missing
+      description: >-
+        Auto-create the destination area if an area name does not exist yet. Off
+        by default — an unknown name is reported and nothing is moved.
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: Preview the moves without applying them. Defaults to true.
+      required: false
+      default: true
+      selector:
+        boolean:
+    confirm:
+      name: Confirm
+      description: >-
+        Set to true to actually move the matched entities/devices. When false
+        (default), the service returns a preview only.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+set_area_floor:
+  name: Set area floor
+  description: >-
+    Assign one or more areas to a floor, optionally auto-creating the floor.
+    Defaults to a dry run; pass confirm: true to apply. Requires admin. Fully
+    reversible with undo_last / undo. A pre-change snapshot is captured
+    automatically.
+  fields:
+    areas:
+      name: Areas
+      description: >-
+        Areas to place on the floor. The picker returns area IDs; typed YAML
+        also accepts area names.
+      required: true
+      selector:
+        area:
+          multiple: true
+    floor:
+      name: Destination floor
+      description: >-
+        Floor to assign — a floor id or a floor name. With create_missing on, a
+        name that does not exist is created.
+      required: true
+      example: Ground floor
+      selector:
+        text:
+    create_missing:
+      name: Create missing
+      description: >-
+        Auto-create the destination floor if a floor name does not exist yet.
+        Off by default — an unknown name is reported and nothing is changed.
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: Preview the changes without applying them. Defaults to true.
+      required: false
+      default: true
+      selector:
+        boolean:
+    confirm:
+      name: Confirm
+      description: >-
+        Set to true to actually assign the floor. When false (default), the
+        service returns a preview only.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+bulk_labels:
+  name: Bulk labels
+  description: >-
+    Add, remove, or replace labels across the filtered set of entities, devices,
+    and/or areas, optionally auto-creating missing labels. Defaults to a dry run;
+    pass confirm: true to apply. Requires admin. Fully reversible with undo_last
+    / undo. A pre-change snapshot is captured automatically.
+  fields:
+    operation:
+      name: Operation
+      description: >-
+        add (set-union — keep existing and add these), remove (set-difference —
+        take these away), or replace (set exactly these).
+      required: true
+      example: add
+      selector:
+        select:
+          options:
+            - add
+            - remove
+            - replace
+    labels:
+      name: Labels
+      description: >-
+        The labels to add, remove, or replace with — label ids or names. With
+        create_missing on, names that do not exist are created (add/replace
+        only). Empty with replace clears all labels.
+      required: false
+      selector:
+        label:
+          multiple: true
+    scope:
+      name: Apply to
+      description: >-
+        Which registries to curate. Areas are matched by the Areas filter below
+        and are only changed when named. Domain and staleness filters narrow
+        entities only.
+      required: false
+      default:
+        - entities
+        - devices
+      selector:
+        select:
+          multiple: true
+          options:
+            - entities
+            - devices
+            - areas
+    entities:
+      name: Entities
+      description: Limit to these entities (registry ids or entity ids).
+      required: false
+      selector:
+        entity:
+          multiple: true
+    domains:
+      name: Domains
+      description: >-
+        Only match entities in these domains. Pick from the list or type any
+        other domain.
+      required: false
+      example: '["light", "switch"]'
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - light
+            - switch
+            - sensor
+            - binary_sensor
+            - climate
+            - cover
+            - fan
+            - lock
+            - media_player
+            - camera
+            - vacuum
+            - number
+            - select
+            - button
+    areas:
+      name: Areas
+      description: >-
+        Match entities/devices in these areas, and (when scope includes areas)
+        the areas to label. The picker returns area IDs; typed YAML also accepts
+        area names.
+      required: false
+      selector:
+        area:
+          multiple: true
+    stale_only:
+      name: Stale only
+      description: >-
+        Only match stale entities (unavailable, orphaned, restored/not provided,
+        or not changed within stale_days).
+      required: false
+      default: false
+      selector:
+        boolean:
+    stale_days:
+      name: Stale after (days)
+      description: Treat entities whose state has not changed within this many days as stale.
+      required: false
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 3650
+          unit_of_measurement: days
+          mode: box
+    restored_only:
+      name: Restored only
+      description: >-
+        Only match entities currently flagged "restored" (in the registry but
+        not provided since the last restart).
+      required: false
+      default: false
+      selector:
+        boolean:
+    create_missing:
+      name: Create missing
+      description: >-
+        Auto-create labels referenced by name that do not exist yet (add/replace
+        only). Off by default — unknown names are reported and skipped.
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: Preview the changes without applying them. Defaults to true.
+      required: false
+      default: true
+      selector:
+        boolean:
+    confirm:
+      name: Confirm
+      description: >-
+        Set to true to actually apply the label changes. When false (default),
+        the service returns a preview only.
+      required: false
+      default: false
+      selector:
+        boolean:

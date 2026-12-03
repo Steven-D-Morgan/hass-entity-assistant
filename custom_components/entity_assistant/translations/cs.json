@@ -293,6 +293,140 @@
           "description": "Set to true to actually restore the before-values. When false (default), returns a preview only."
         }
       }
+    },
+    "assign_area": {
+      "name": "Assign area",
+      "description": "Move the filtered set of entities and/or devices to an area, optionally auto-creating it. Defaults to a dry run; pass confirm to apply. Requires admin. Fully reversible with undo.",
+      "fields": {
+        "area": {
+          "name": "Destination area",
+          "description": "Area to move matched entities/devices into — an area id or name. With create_missing, an unknown name is created."
+        },
+        "scope": {
+          "name": "Apply to",
+          "description": "Move matched entities, devices, or both. Domain and staleness filters narrow entities only."
+        },
+        "entities": {
+          "name": "Entities",
+          "description": "Limit to these entities (registry ids or entity ids)."
+        },
+        "domains": {
+          "name": "Domains",
+          "description": "Only match entities in these domains."
+        },
+        "areas": {
+          "name": "Current areas",
+          "description": "Only match entities/devices currently in these areas (ids or names)."
+        },
+        "labels": {
+          "name": "Labels",
+          "description": "Only match entities/devices carrying these labels."
+        },
+        "stale_only": {
+          "name": "Stale only",
+          "description": "Only match stale entities (unavailable, orphaned, restored, or not changed within stale_days)."
+        },
+        "stale_days": {
+          "name": "Stale after (days)",
+          "description": "Treat entities not changed within this many days as stale."
+        },
+        "restored_only": {
+          "name": "Restored only",
+          "description": "Only match entities currently flagged \"restored\"."
+        },
+        "create_missing": {
+          "name": "Create missing",
+          "description": "Auto-create the destination area if the name does not exist yet. Off by default."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Preview the moves without applying them. Defaults to true."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Set to true to actually move the matched entities/devices. When false (default), returns a preview only."
+        }
+      }
+    },
+    "set_area_floor": {
+      "name": "Set area floor",
+      "description": "Assign one or more areas to a floor, optionally auto-creating the floor. Defaults to a dry run; pass confirm to apply. Requires admin. Fully reversible with undo.",
+      "fields": {
+        "areas": {
+          "name": "Areas",
+          "description": "Areas to place on the floor (ids or names)."
+        },
+        "floor": {
+          "name": "Destination floor",
+          "description": "Floor to assign — a floor id or name. With create_missing, an unknown name is created."
+        },
+        "create_missing": {
+          "name": "Create missing",
+          "description": "Auto-create the destination floor if the name does not exist yet. Off by default."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Preview the changes without applying them. Defaults to true."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Set to true to actually assign the floor. When false (default), returns a preview only."
+        }
+      }
+    },
+    "bulk_labels": {
+      "name": "Bulk labels",
+      "description": "Add, remove, or replace labels across the filtered entities, devices, and/or areas, optionally auto-creating missing labels. Defaults to a dry run; pass confirm to apply. Requires admin. Fully reversible with undo.",
+      "fields": {
+        "operation": {
+          "name": "Operation",
+          "description": "add (union), remove (difference), or replace (set exactly these)."
+        },
+        "labels": {
+          "name": "Labels",
+          "description": "Labels to add, remove, or replace with — ids or names. With create_missing, unknown names are created (add/replace). Empty with replace clears all labels."
+        },
+        "scope": {
+          "name": "Apply to",
+          "description": "Which registries to curate. Areas are changed only when named. Domain and staleness filters narrow entities only."
+        },
+        "entities": {
+          "name": "Entities",
+          "description": "Limit to these entities (registry ids or entity ids)."
+        },
+        "domains": {
+          "name": "Domains",
+          "description": "Only match entities in these domains."
+        },
+        "areas": {
+          "name": "Areas",
+          "description": "Match entities/devices in these areas, and (when scope includes areas) the areas to label. Ids or names."
+        },
+        "stale_only": {
+          "name": "Stale only",
+          "description": "Only match stale entities (unavailable, orphaned, restored, or not changed within stale_days)."
+        },
+        "stale_days": {
+          "name": "Stale after (days)",
+          "description": "Treat entities not changed within this many days as stale."
+        },
+        "restored_only": {
+          "name": "Restored only",
+          "description": "Only match entities currently flagged \"restored\"."
+        },
+        "create_missing": {
+          "name": "Create missing",
+          "description": "Auto-create labels referenced by name that do not exist yet (add/replace). Off by default."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Preview the changes without applying them. Defaults to true."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Set to true to actually apply the label changes. When false (default), returns a preview only."
+        }
+      }
     }
   }
 }
