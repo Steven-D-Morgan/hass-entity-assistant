@@ -3,7 +3,7 @@
 Changelog for the Entity Assistant integration. Newest version at the top.
 Follows [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
-## 2.1.0 — unreleased
+## 2.1.0 — 2026-12-03
 
 Undo plus the first **bulk editors** on the mutation spine. The `undo` /
 `undo_last` services make good on the safety spine's undo promise (1.9 roadmap
