@@ -170,7 +170,8 @@ class EntityAssistantStore:
         for record in reversed(self._journals):
             if record.get("undone_by") or not record.get("changes"):
                 continue
-            return record
+            latest: dict[str, Any] = record
+            return latest
         return None
 
     @callback
