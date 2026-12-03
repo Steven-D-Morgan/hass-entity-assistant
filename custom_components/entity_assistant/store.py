@@ -158,6 +158,29 @@ class EntityAssistantStore:
         self._journal_store.async_delay_save(self._journal_data, STORE_SAVE_DELAY)
         return jid
 
+    @callback
+    def get_journal(self, journal_id: str) -> dict[str, Any] | None:
+        for record in self._journals:
+            if record["journal_id"] == journal_id:
+                return record
+        return None
+
+    @callback
+    def latest_undoable_journal(self) -> dict[str, Any] | None:
+        for record in reversed(self._journals):
+            if record.get("undone_by") or not record.get("changes"):
+                continue
+            return record
+        return None
+
+    @callback
+    def mark_journal_undone(self, journal_id: str, undone_by: str) -> None:
+        record = self.get_journal(journal_id)
+        if record is None:
+            return
+        record["undone_by"] = undone_by
+        self._journal_store.async_delay_save(self._journal_data, STORE_SAVE_DELAY)
+
     async def async_save_now(self) -> None:
         await self._snap_store.async_save(self._snap_data())
         await self._journal_store.async_save(self._journal_data())

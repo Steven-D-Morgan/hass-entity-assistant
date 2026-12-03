@@ -253,6 +253,46 @@
           "description": "Set to true to actually apply the changes. When false (default), returns a preview only."
         }
       }
+    },
+    "undo_last": {
+      "name": "Undo last change",
+      "description": "Reverse the most recent applied change (newest journal entry not already undone) by restoring the before-values the spine recorded. Defaults to a dry run; pass confirm to apply. Requires admin. Only updates can be undone.",
+      "fields": {
+        "force": {
+          "name": "Force",
+          "description": "Apply even for fields that changed since the original commit (otherwise reported as conflicts and skipped)."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Preview what would be restored without making changes."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Set to true to actually restore the before-values. When false (default), returns a preview only."
+        }
+      }
+    },
+    "undo": {
+      "name": "Undo a change",
+      "description": "Reverse a specific applied change by its journal id, restoring the before-values the spine recorded. Defaults to a dry run; pass confirm to apply. Requires admin. Only updates can be undone.",
+      "fields": {
+        "journal_id": {
+          "name": "Journal ID",
+          "description": "The journal id of the change to reverse (from the service response or the entity_assistant_changes_applied event)."
+        },
+        "force": {
+          "name": "Force",
+          "description": "Apply even for fields that changed since the original commit, and allow re-undoing an entry that was already undone."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Preview what would be restored without making changes."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Set to true to actually restore the before-values. When false (default), returns a preview only."
+        }
+      }
     }
   }
 }

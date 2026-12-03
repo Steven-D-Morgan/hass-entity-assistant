@@ -30,10 +30,12 @@ from .const import (
     ATTR_EXPORT_TYPE,
     ATTR_EXPORT_TYPES,
     ATTR_FILENAME,
+    ATTR_FORCE,
     ATTR_FORMAT,
     ATTR_IMPORT_TYPE,
     ATTR_INCLUDE_DISABLED,
     ATTR_INCLUDE_HIDDEN,
+    ATTR_JOURNAL_ID,
     ATTR_MAX_ROWS,
     ATTR_ONBOARDED,
     ATTR_ONLY_ENABLED,
@@ -71,6 +73,8 @@ from .const import (
     SERVICE_IMPORT_CHANGES,
     SERVICE_REMOVE_ENTITIES,
     SERVICE_REMOVE_ORPHANED,
+    SERVICE_UNDO,
+    SERVICE_UNDO_LAST,
     SORT_DIRS,
 )
 from .export import ExportOptions, async_run_export, build_export
@@ -84,6 +88,7 @@ from .spine import (
     compile_remove_entities,
 )
 from .store import EntityAssistantStore, async_get_store, async_remove_storage
+from .undo import async_handle_undo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -114,6 +119,21 @@ IMPORT_CHANGES_SCHEMA = vol.Schema(
         vol.Optional(ATTR_FORMAT, default=DEFAULT_IMPORT_FORMAT): vol.In(IMPORT_FORMATS),
         vol.Optional(ATTR_IMPORT_TYPE, default=DEFAULT_IMPORT_TYPE): vol.In(IMPORT_TYPES),
         vol.Optional(ATTR_CREATE_MISSING, default=False): cv.boolean,
+        **MUTATION_FIELDS,
+    }
+)
+
+UNDO_LAST_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_FORCE, default=False): cv.boolean,
+        **MUTATION_FIELDS,
+    }
+)
+
+UNDO_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_JOURNAL_ID): cv.string,
+        vol.Optional(ATTR_FORCE, default=False): cv.boolean,
         **MUTATION_FIELDS,
     }
 )
@@ -349,6 +369,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         supports_response=SupportsResponse.OPTIONAL,
     )
 
+    async def handle_undo_last(call: ServiceCall) -> ServiceResponse:
+        return await async_handle_undo(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_UNDO_LAST,
+        handle_undo_last,
+        schema=UNDO_LAST_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    async def handle_undo(call: ServiceCall) -> ServiceResponse:
+        return await async_handle_undo(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_UNDO,
+        handle_undo,
+        schema=UNDO_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
     if not hass.data.get(_VIEW_REGISTERED):
         hass.http.register_view(EntityExportView(hass))
         hass.data[_VIEW_REGISTERED] = True
@@ -371,6 +413,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, SERVICE_CAPTURE_SNAPSHOT)
         hass.services.async_remove(DOMAIN, SERVICE_REMOVE_ENTITIES)
         hass.services.async_remove(DOMAIN, SERVICE_IMPORT_CHANGES)
+        hass.services.async_remove(DOMAIN, SERVICE_UNDO)
+        hass.services.async_remove(DOMAIN, SERVICE_UNDO_LAST)
         store = hass.data.pop(DATA_STORE, None)
         if store is not None:
             await store.async_save_now()

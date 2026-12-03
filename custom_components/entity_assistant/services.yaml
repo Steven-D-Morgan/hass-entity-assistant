@@ -586,3 +586,81 @@ import_changes:
       default: false
       selector:
         boolean:
+
+undo_last:
+  name: Undo last change
+  description: >-
+    Reverse the most recent applied change — the newest journal entry that has
+    not already been undone — by restoring the before-values the mutation spine
+    recorded. Defaults to a dry run; pass confirm: true to apply. Requires admin.
+    Only updates can be undone; removals are not journaled and need a Home
+    Assistant backup to recover.
+  fields:
+    force:
+      name: Force
+      description: >-
+        Apply even for fields that changed since the original commit. By default
+        those are reported as conflicts and skipped.
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: Preview what would be restored without making changes.
+      required: false
+      default: true
+      selector:
+        boolean:
+    confirm:
+      name: Confirm
+      description: >-
+        Set to true to actually restore the before-values. When false (default),
+        the service returns a preview only.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+undo:
+  name: Undo a change
+  description: >-
+    Reverse a specific applied change by its journal id, restoring the
+    before-values the mutation spine recorded. Defaults to a dry run; pass
+    confirm: true to apply. Requires admin. Only updates can be undone; removals
+    are not journaled.
+  fields:
+    journal_id:
+      name: Journal ID
+      description: >-
+        The journal id of the change to reverse, as returned by the mutating
+        services and the entity_assistant_changes_applied event.
+      required: true
+      example: 01JABCDEF0123456789ABCDEFG
+      selector:
+        text:
+    force:
+      name: Force
+      description: >-
+        Apply even for fields that changed since the original commit, and allow
+        re-undoing an entry that was already undone.
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: Preview what would be restored without making changes.
+      required: false
+      default: true
+      selector:
+        boolean:
+    confirm:
+      name: Confirm
+      description: >-
+        Set to true to actually restore the before-values. When false (default),
+        the service returns a preview only.
+      required: false
+      default: false
+      selector:
+        boolean:

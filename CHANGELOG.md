@@ -3,6 +3,49 @@
 Changelog for the Entity Assistant integration. Newest version at the top.
 Follows [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
+## 2.1.0 — unreleased
+
+First slice of the **safety spine's undo promise** (1.9 roadmap item): the
+`undo` and `undo_last` services, which replay the per-commit journal the mutation
+spine has recorded since 1.9.0. Additive and backward compatible — two new
+admin-only services and their translations; no existing service, export column,
+or storage schema changed.
+
+- **New `entity_assistant.undo_last` service.** Reverses the most recent applied
+  change — the newest journal entry not already undone — by restoring the
+  before-values recorded at commit time. Rides the mutation spine: **dry-run by
+  default**, explicit `confirm: true` to apply, **admin-only**, and a pre-change
+  snapshot is captured automatically.
+- **New `entity_assistant.undo` service.** Same, but targets a specific change by
+  its `journal_id` (returned by every mutating service and carried on the
+  `entity_assistant_changes_applied` event). Pass `force: true` to re-undo an
+  entry that was already undone.
+- **Updates only.** Undo restores changed fields (name, icon, area, labels,
+  aliases, level, …), coercing journal-stored values back to the registry's own
+  container types (sets for labels and area/floor aliases, lists for entity
+  aliases). **Removals are not journaled and cannot be undone** — a Home
+  Assistant backup remains the only recovery path for a removal.
+- **Conflict-aware.** Before restoring a field, undo compares the live value to
+  what the original commit wrote; if it changed since (a newer edit, a reload),
+  that row is reported as a conflict and skipped so undo never clobbers newer
+  work. `force: true` applies anyway. The dry-run preview lists the conflicts and
+  the skipped count before you commit.
+- **Re-undoable (redo).** An undo journals its own changes and marks the original
+  entry undone, so undoing an undo is a redo, and `undo_last` walks back through
+  history one change at a time.
+- **Internals:** new `undo.py` (`compile_undo`, `undo_response`,
+  `async_handle_undo`) building the inverse plan from the stored journal record
+  and committing it through the existing `async_commit_plan`; `store.py` gains
+  `get_journal`, `latest_undoable_journal`, and `mark_journal_undone`, plus an
+  `undone_by` field on journal records. No new runtime dependency.
+- **i18n:** the two new services (names, descriptions, and their `journal_id`,
+  `force`, `dry_run`, `confirm` fields) added to `strings.json` and all 13 locale
+  files (English in the 12 non-English files until backfilled).
+- **Tests:** `test_undo.py` — scalar and set (labels) round-trips restoring the
+  exact registry container type, dry-run default, undo by `journal_id`, unknown
+  id raises, conflict skip + `force` override, the mark-undone/redo walk, the
+  nothing-to-undo response, and admin gating.
+
 ## 2.0.3 — 2026-11-15
 
 Two bug fixes around the 2.0.2 export-path confinement, plus the

@@ -413,6 +413,49 @@ actions:
 The event fires whether the call came from a service, an automation, or a
 future UI trigger — one automation covers all of them.
 
+## Undoing changes
+
+> [!NOTE]
+> `undo` / `undo_last` shipped in **2.1.0**. They reverse *updates* — removals
+> aren't journaled, so a Home Assistant backup is still the only way back from a
+> removal.
+
+### Undo the last change I applied
+
+After an `import_changes` (or any bulk update), reverse it with one call. It
+previews by default.
+
+```yaml
+action: entity_assistant.undo_last
+response_variable: preview
+```
+
+`preview` carries the `journal_id` being undone, the `counts`, and any
+`conflicts` — fields that changed since the original commit, which are skipped
+unless you pass `force: true`. Apply it:
+
+```yaml
+action: entity_assistant.undo_last
+data:
+  confirm: true
+```
+
+### Undo one specific change
+
+Every mutating call and every `entity_assistant_changes_applied` event carries a
+`journal_id`. Keep it, and you can reverse that exact change later — even after
+other edits.
+
+```yaml
+action: entity_assistant.undo
+data:
+  journal_id: 01J…
+  confirm: true
+```
+
+Undo records its own work, so running `undo_last` again reverses the undo — a
+redo.
+
 ## Watching the assistant
 
 ### Alert me when an export fails

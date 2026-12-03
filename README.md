@@ -228,6 +228,44 @@ clears a clearable field):
 > dashboard download links, inline template-sensor data, bulk edits via import,
 > and orphan cleanup — are in **[COOKBOOK.md](COOKBOOK.md)**.
 
+### Undoing a change
+
+> [!NOTE]
+> **New in 2.1.** `undo` / `undo_last` restore the before-values recorded for an
+> applied change. Update to the latest release in HACS first.
+
+Since 1.9, every committed change plan records a **journal** of the field values
+it changed and returns a `journal_id`. Two admin-only services replay that
+journal in reverse:
+
+```yaml
+# Reverse the most recent change — previews first (dry_run defaults to true)
+service: entity_assistant.undo_last
+```
+
+```yaml
+# Reverse a specific change by its journal id
+service: entity_assistant.undo
+data:
+  journal_id: 01J…     # from a service response or the changes-applied event
+  confirm: true
+```
+
+- **Updates only.** The journal records field edits (names, icons, areas, labels,
+  aliases, …), so undo reverses the edits made by `import_changes` and the
+  bulk-edit services. **Removals are not journaled and cannot be undone** — a
+  Home Assistant backup is the only way back from a removal.
+- **Conflict-aware.** If a field changed since the original commit, that row is
+  reported as a conflict and skipped, so undo never clobbers a newer edit. Pass
+  `force: true` to restore it anyway.
+- **Previewed, snapshotted, re-undoable.** Like every mutation it defaults to a
+  dry run, captures a pre-change snapshot on apply, and journals its own work, so
+  undoing an undo is a redo. `undo_last` walks back one change at a time.
+
+**`undo_last` fields:** `force` (`false`), `dry_run` (`true`), `confirm` (`false`).
+**`undo` fields:** `journal_id` (required), `force` (`false`), `dry_run` (`true`),
+`confirm` (`false`).
+
 ### Options
 
 All optional. Shared by `export_csv`, `get_download_url`, and the HTTP endpoint
@@ -275,7 +313,8 @@ unless a row says otherwise.
   `import_changes` — the last of these shipped in 2.0; more mutating services
   to come) with `producer`, `triggered_by`, `counts`
   (`created`/`updated`/`removed`/`failed`), `object_types`, the affected id
-  lists, and `journal_id`. A stable contract for reacting to bulk edits.
+  lists, and `journal_id` — pass that `journal_id` to the `undo` service to
+  reverse the change. A stable contract for reacting to bulk edits.
 
 ## Notes
 
