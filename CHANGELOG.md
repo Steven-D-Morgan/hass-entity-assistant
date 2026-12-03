@@ -46,6 +46,16 @@ or storage schema changed.
   id raises, conflict skip + `force` override, the mark-undone/redo walk, the
   nothing-to-undo response, and admin gating.
 
+- **Internal — shared filter + resolver modules (A2 groundwork).** New
+  `filters.py` (`iter_filtered_entities` / `iter_filtered_devices` plus the
+  `FILTER_FIELDS` service-schema fragment) centralizes domain / area / label /
+  stale / restored matching for the bulk-edit services to come; area matching,
+  the device-inherited effective-area lookup, and the staleness rule now have one
+  home shared with the exporter. `_Resolver` (name→id with opt-in create) moved
+  out of `importer.py` into a new `resolve.py` so bulk producers can reuse it
+  without a circular import. No user-facing change — exports and imports behave
+  identically (the export row builders are untouched).
+
 ## 2.0.3 — 2026-11-15
 
 Two bug fixes around the 2.0.2 export-path confinement, plus the

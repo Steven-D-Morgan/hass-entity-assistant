@@ -83,9 +83,15 @@ class ExportOptions:
         return self.include_hidden and not self.only_enabled
 
     def area_matches(self, area_id: str | None, area_name: str | None) -> bool:
-        if self.areas is None:
-            return True
-        return (area_id in self.areas) or (area_name is not None and area_name in self.areas)
+        return area_selector_matches(self.areas, area_id, area_name)
+
+
+def area_selector_matches(
+    selectors: frozenset[str] | None, area_id: str | None, area_name: str | None
+) -> bool:
+    if selectors is None:
+        return True
+    return (area_id in selectors) or (area_name is not None and area_name in selectors)
 
 
 def resolve_path(hass: HomeAssistant, filename: str) -> str:
@@ -176,6 +182,36 @@ def entity_is_restored(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
     if state is None:
         return not entity.disabled
     return bool(state.attributes.get("restored"))
+
+
+@callback
+def effective_entity_area(
+    hass: HomeAssistant, entity: er.RegistryEntry
+) -> tuple[str | None, str | None]:
+    area_id = entity.area_id
+    if not area_id and entity.device_id:
+        device = dr.async_get(hass).async_get(entity.device_id)
+        area_id = device.area_id if device else None
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+    return area_id, (area.name if area else None)
+
+
+@callback
+def entity_stale_reasons(
+    hass: HomeAssistant, entity: er.RegistryEntry, stale_days: int
+) -> list[str]:
+    config_entry = (
+        hass.config_entries.async_get_entry(entity.config_entry_id)
+        if entity.config_entry_id
+        else None
+    )
+    config_entry_missing = bool(entity.config_entry_id) and config_entry is None
+    config_entry_state = config_entry.state.value if config_entry else None
+    state = hass.states.get(entity.entity_id)
+    reasons, _, _ = _entity_staleness(
+        entity, state, config_entry_missing, config_entry_state, stale_days
+    )
+    return reasons
 
 
 @callback
